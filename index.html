@@ -183,7 +183,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:7}
     <div class="tgrid" id="teamInputs"></div>
     <div class="opts">
       <span>Zeit pro Frage <select id="optTime"><option value="20">20 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="0">ohne</option></select></span>
-      <label class="ck"><input type="checkbox" id="optMinus" checked> Falsch = halbe Punkte Abzug</label>
+      <label class="ck"><input type="checkbox" id="optMinus" checked> Punktabzug bei falscher Antwort</label>
       <label class="ck"><input type="checkbox" id="optDouble" checked> Verstecktes Doppelt-Feld</label>
       <label class="ck"><input type="checkbox" id="optSound" checked> Ton bei Zeitablauf</label>
     </div>
@@ -1391,10 +1391,11 @@ const CIRC = 2 * Math.PI * 52;
 function openQ(r, c, i){
   const R = ROUNDS[r], cat = R.cats[c], q = cat.q[i];
   const dbl = S.doubles && S.doubles[r] && S.doubles[r][0] === c && S.doubles[r][1] === i;
-  cur = { r, c, i, val: R.values[i] * (dbl ? 2 : 1), q };
+  const PEN = [200, 400, 300, 200, 250];
+  cur = { r, c, i, val: R.values[i] * (dbl ? 2 : 1), pen: PEN[i] * (R.values[0] / 100) * (dbl ? 2 : 1), q };
   const t = S.teams[S.turn];
   $("qcat").innerHTML = esc(cat.t) + (q[2] ? `<span class="badge">Schätzfrage</span>` : "");
-  $("qval").textContent = cur.val + " Punkte";
+  $("qval").innerHTML = cur.val + " Punkte" + (S.minus ? `<span style="display:block;font-size:.55em;color:var(--red);font-weight:800;text-align:right">falsch: −${cur.pen}</span>` : "");
   $("qteam").textContent = t.name; $("qteam").style.setProperty("--c", t.color);
   $("qdbl").style.display = dbl ? "block" : "none";
   $("qtext").textContent = q[0].replace(/^Schätzfrage: /, "");
@@ -1429,7 +1430,7 @@ function judge(ok){
   if (judged) return; judged = true; clearInterval(tmr);
   const t = S.teams[S.turn];
   S.hist.push({ pts: S.teams.map(x => x.pts), turn: S.turn, key: `${cur.r}-${cur.c}-${cur.i}`, round: cur.r });
-  const delta = ok ? cur.val : (S.minus ? -Math.round(cur.val / 2) : 0);
+  const delta = ok ? cur.val : (S.minus ? -cur.pen : 0);
   t.pts += delta;
   S.used[`${cur.r}-${cur.c}-${cur.i}`] = { team: t.name, color: t.color, ok };
   S.turn = (S.turn + 1) % S.teams.length;
